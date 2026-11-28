@@ -46,6 +46,7 @@ export default function PanelUso() {
     try {
       const r = await fetch("/api/uso", { headers: { Authorization: `Bearer ${valor}` }, cache: "no-store" });
       if (r.status === 401) throw new Error("La clave no es correcta.");
+      if (r.status === 429) throw new Error("Demasiados intentos con clave incorrecta. Espere 15 minutos e intente de nuevo.");
       if (r.status === 503) throw new Error("Falta configurar USO_API_TOKEN en Vercel (mínimo 16 caracteres).");
       if (!r.ok) throw new Error("No se pudo consultar. Intente de nuevo.");
       setDatos((await r.json()) as Respuesta);

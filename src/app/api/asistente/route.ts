@@ -90,7 +90,7 @@ export async function POST(req: Request) {
   // Captcha: una vez por conversación. Después basta la sesión firmada.
   let sesion: string | undefined;
   if (!sesionValida(cuerpo.sesion)) {
-    if (!(await verificarTurnstile(cuerpo.token, ip))) return falla("captcha", 403);
+    if (!(await verificarTurnstile(cuerpo.token, ip, true))) return falla("captcha", 403);
     sesion = crearSesion();
   }
 
@@ -103,16 +103,17 @@ export async function POST(req: Request) {
   return NextResponse.json({ ok: true, texto, ...(sesion ? { sesion } : {}) }, { headers: SIN_CACHE });
 }
 
-function acceso(req: Request) {
-  const r = revisarAdmin(req);
+async function acceso(req: Request) {
+  const r = await revisarAdmin(req);
   if (r === "no_configurado") return NextResponse.json({ error: r }, { status: 503, headers: ADMIN });
   if (r === "no_autorizado") return NextResponse.json({ error: r }, { status: 401, headers: ADMIN });
+  if (r === "bloqueado") return NextResponse.json({ error: r }, { status: 429, headers: ADMIN });
   return null;
 }
 
 /** Configuración actual, para el editor de /asistente. */
 export async function GET(req: Request) {
-  const negado = acceso(req);
+  const negado = await acceso(req);
   if (negado) return negado;
   if (new URL(req.url).searchParams.get("probar") === "1") {
     return NextResponse.json(await diagnosticarGemini(), { headers: ADMIN });
@@ -123,7 +124,7 @@ export async function GET(req: Request) {
 
 /** Guarda la configuración. El saludo en inglés y alemán se traduce solo si se deja vacío. */
 export async function PUT(req: Request) {
-  const negado = acceso(req);
+  const negado = await acceso(req);
   if (negado) return negado;
   let c: { activo?: unknown; saludo?: { es?: unknown; en?: unknown; ger?: unknown }; instrucciones?: unknown; topeDiario?: unknown };
   try {

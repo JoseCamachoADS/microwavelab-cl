@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { traducirAEspanol } from "@/lib/traducir";
-import { verificarTurnstile } from "@/lib/turnstile";
+import { turnstileActivo, verificarTurnstile } from "@/lib/turnstile";
 
 export const dynamic = "force-dynamic";
 
@@ -51,6 +51,12 @@ export async function POST(req: Request) {
   const idioma = cuerpo.idioma;
   if (idioma !== "es" && idioma !== "en" && idioma !== "ger") {
     return NextResponse.json({ ok: false, traduccion: null }, { status: 400 });
+  }
+
+  // Sin captcha configurado, en producción no se traduce (tiene costo): el mensaje sigue con el texto original.
+  if (!turnstileActivo() && idioma !== "es" && process.env.NODE_ENV === "production") {
+    console.error("[captcha] Faltan las claves de Turnstile: se omite la traducción.");
+    return NextResponse.json({ ok: true, traduccion: null }, { headers: SIN_CACHE });
   }
 
   // 1. Captcha: sin esto no se traduce nada (la traducción tiene costo).

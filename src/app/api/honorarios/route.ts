@@ -7,16 +7,17 @@ export const dynamic = "force-dynamic";
 
 const CABECERAS = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
 
-function acceso(req: Request) {
-  const r = revisarAdmin(req);
+async function acceso(req: Request) {
+  const r = await revisarAdmin(req);
   if (r === "no_configurado") return NextResponse.json({ error: r }, { status: 503, headers: CABECERAS });
   if (r === "no_autorizado") return NextResponse.json({ error: r }, { status: 401, headers: CABECERAS });
+  if (r === "bloqueado") return NextResponse.json({ error: r }, { status: 429, headers: CABECERAS });
   return null;
 }
 
 /** Tabla de tasas por año (la guardada, o la inicial). `guardada` indica si viene de Redis. */
 export async function GET(req: Request) {
-  const negado = acceso(req);
+  const negado = await acceso(req);
   if (negado) return negado;
   const r = await redisLote([["GET", CLAVE_HONORARIOS]]);
   let tasas = tasasIniciales;
@@ -38,7 +39,7 @@ export async function GET(req: Request) {
 
 /** Guarda la tabla de tasas: { tasas: [{ anio, tasa }] }. */
 export async function PUT(req: Request) {
-  const negado = acceso(req);
+  const negado = await acceso(req);
   if (negado) return negado;
   let cuerpo: { tasas?: unknown };
   try {

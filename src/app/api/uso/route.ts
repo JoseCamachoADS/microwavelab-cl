@@ -12,9 +12,10 @@ const CABECERAS = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
  * Protegido con la clave USO_API_TOKEN (ver src/lib/admin.ts).
  */
 export async function GET(req: Request) {
-  const acceso = revisarAdmin(req);
+  const acceso = await revisarAdmin(req);
   if (acceso === "no_configurado") return NextResponse.json({ error: acceso }, { status: 503, headers: CABECERAS });
   if (acceso === "no_autorizado") return NextResponse.json({ error: acceso }, { status: 401, headers: CABECERAS });
+  if (acceso === "bloqueado") return NextResponse.json({ error: acceso }, { status: 429, headers: CABECERAS });
   const [resumen, clics] = await Promise.all([leerUso(), leerClics()]);
   return NextResponse.json(
     { ...resumen, clics, servicios: SERVICIOS, limiteTraduccion: limiteTraduccionMensual() },

@@ -12,6 +12,18 @@ Este documento es la base del proyecto. Cada mejora nueva se agrega como una ver
 
 ---
 
+## v1.16.1: Seguridad (28-11-2026)
+
+Resultado de una auditoría del código (autenticación, permisos, entradas, secretos). No se encontraron fallas críticas.
+
+- **Clave de los paneles con bloqueo:** tras 5 intentos fallidos desde una misma IP, esa IP queda bloqueada 15 minutos (Redis; sin Redis, memoria de la instancia). Los paneles muestran el aviso. `src/lib/admin.ts`. Se recomienda cambiar `USO_API_TOKEN` por una clave de 32 caracteres o más (`openssl rand -base64 32`).
+- **Captcha sin puerta abierta:** si faltan las claves de Turnstile en producción, el asistente se rechaza y la traducción de formularios en inglés y alemán se omite (el mensaje sale con el texto original). El formulario en español sigue funcionando. Si Redis no responde en producción, tampoco se traduce (no se puede comprobar el tope mensual).
+- **Contador de visitas protegido:** solo suma desde páginas del propio sitio y con un máximo de 10 por IP cada 10 minutos (`src/lib/limite.ts`).
+- **Cabeceras de seguridad** en todo el sitio: no se puede incrustar en otros sitios (`frame-ancestors`, `X-Frame-Options`), `nosniff`, `Referrer-Policy`, `Permissions-Policy` y HSTS.
+- **Pendiente:** pasar los límites por IP del asistente, la traducción y los clics a Redis (hoy viven en la memoria de cada instancia); atar la sesión del asistente a la IP; una CSP completa (probar antes en modo solo reportar); actualizar dependencias con `npm audit fix`.
+
+---
+
 ## v1.16.0: Accesibilidad (17-11-2026)
 
 - **Barra de accesibilidad** (botón redondo abajo a la izquierda, en es/en/ger): tamaño del texto (4 niveles), alto contraste, subrayar enlaces, tipografía legible y pausar animaciones, con botón para restablecer. Se recuerda en el dispositivo (`localStorage`, clave `a11y`) y se aplica antes de pintar la página. Componente `BarraAccesibilidad.tsx`; estilos al final de `globals.css` (atributos `data-a11y-*` en `<html>`).

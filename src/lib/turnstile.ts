@@ -4,7 +4,8 @@
 // Variables de entorno:
 //   NEXT_PUBLIC_TURNSTILE_SITE_KEY  clave pública del widget (se ve en el código de la página; es normal)
 //   TURNSTILE_SECRET_KEY            clave secreta (solo servidor; nunca en el navegador)
-// Si falta alguna, el captcha queda desactivado y el formulario funciona sin él.
+// Si falta alguna, el captcha queda desactivado: el formulario en español funciona sin él, pero el asistente y la
+// traducción (que cuestan dinero) se rechazan en producción.
 
 import { registrarUso } from "./uso-api";
 
@@ -12,8 +13,16 @@ export function turnstileActivo(): boolean {
   return Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && process.env.TURNSTILE_SECRET_KEY);
 }
 
-export async function verificarTurnstile(token: unknown, ip?: string): Promise<boolean> {
+/**
+ * `estricto`: para funciones que cuestan dinero (asistente). Si el captcha no está configurado, en producción se
+ * rechaza en vez de dejar la función abierta a cualquiera.
+ */
+export async function verificarTurnstile(token: unknown, ip?: string, estricto = false): Promise<boolean> {
   if (!turnstileActivo()) {
+    if (estricto && process.env.NODE_ENV === "production") {
+      console.error("[captcha] Faltan NEXT_PUBLIC_TURNSTILE_SITE_KEY o TURNSTILE_SECRET_KEY: se rechaza la solicitud.");
+      return false;
+    }
     console.warn("[captcha] Desactivado: faltan NEXT_PUBLIC_TURNSTILE_SITE_KEY o TURNSTILE_SECRET_KEY.");
     return true;
   }

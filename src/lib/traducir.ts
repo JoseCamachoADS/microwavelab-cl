@@ -34,6 +34,11 @@ export async function traducirTexto(texto: string, origen: string, destino: stri
   // Tope mensual: si ya se tradujo demasiado, se corta antes de que Google empiece a cobrar.
   const limite = limiteTraduccionMensual();
   const usados = await unidadesDelMes("google_translate");
+  if (usados === null && process.env.NODE_ENV === "production") {
+    // Sin poder leer el contador no se puede garantizar el tope: no se traduce.
+    console.warn("[traducción] No se pudo leer el contador mensual. No se traduce.");
+    return null;
+  }
   if (usados !== null && usados + texto.length > limite) {
     console.warn(`[traducción] Tope mensual alcanzado (${usados}/${limite} caracteres). No se traduce.`);
     await registrarUso({ servicio: "google_translate", ok: false, estado: "tope_mensual", ms: 0, detalle: `${usados}/${limite}` });

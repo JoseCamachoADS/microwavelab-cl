@@ -8,23 +8,24 @@ export const dynamic = "force-dynamic";
 
 const CABECERAS = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
 
-function acceso(req: Request) {
-  const r = revisarAdmin(req);
+async function acceso(req: Request) {
+  const r = await revisarAdmin(req);
   if (r === "no_configurado") return NextResponse.json({ error: r }, { status: 503, headers: CABECERAS });
   if (r === "no_autorizado") return NextResponse.json({ error: r }, { status: 401, headers: CABECERAS });
+  if (r === "bloqueado") return NextResponse.json({ error: r }, { status: 429, headers: CABECERAS });
   return null;
 }
 
 /** Configuración actual, para el editor de /botones. */
 export async function GET(req: Request) {
-  const negado = acceso(req);
+  const negado = await acceso(req);
   if (negado) return negado;
   return NextResponse.json(await leerBotones(true), { headers: CABECERAS });
 }
 
 /** Guarda { whatsapp, urgencias, hasta, abrirSolo }. El sitio se actualiza de inmediato. */
 export async function PUT(req: Request) {
-  const negado = acceso(req);
+  const negado = await acceso(req);
   if (negado) return negado;
 
   let cuerpo: Record<string, unknown>;
